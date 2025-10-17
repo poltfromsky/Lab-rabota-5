@@ -1,0 +1,85 @@
+import java.util.*;
+
+public class CompactTSP {
+    private int[][] g; // матрица расстояний
+    private int n;     // количество городов
+    
+    public CompactTSP(int[][] graph) {
+        this.g = graph;
+        this.n = graph.length;
+    }
+    
+    // Полный перебор
+    public int bruteForce() {
+        List<Integer> path = new ArrayList<>();
+        for (int i = 0; i < n; i++) path.add(i);
+        
+        int min = Integer.MAX_VALUE;
+        do {
+            int dist = 0;
+            for (int i = 0; i < n; i++) 
+                dist += g[path.get(i)][path.get((i + 1) % n)];
+            min = Math.min(min, dist);
+        } while (nextPerm(path));
+        
+        return min;
+    }
+    
+    // Динамическое программирование
+    public int dynamic() {
+        int size = 1 << n;
+        int[][] dp = new int[size][n];
+        for (int[] row : dp) Arrays.fill(row, Integer.MAX_VALUE / 2);
+        
+        dp[1][0] = 0;
+        
+        for (int mask = 1; mask < size; mask++) {
+            for (int i = 0; i < n; i++) {
+                if ((mask & (1 << i)) == 0 || dp[mask][i] == Integer.MAX_VALUE / 2) continue;
+                for (int j = 0; j < n; j++) {
+                    if ((mask & (1 << j)) != 0) continue;
+                    int newMask = mask | (1 << j);
+                    dp[newMask][j] = Math.min(dp[newMask][j], dp[mask][i] + g[i][j]);
+                }
+            }
+        }
+        
+        int min = Integer.MAX_VALUE;
+        int finalMask = size - 1;
+        for (int i = 1; i < n; i++) 
+            min = Math.min(min, dp[finalMask][i] + g[i][0]);
+        
+        return min;
+    }
+    
+    // Генератор перестановок
+    private boolean nextPerm(List<Integer> a) {
+        int i = a.size() - 1;
+        while (i > 1 && a.get(i - 1) >= a.get(i)) i--;
+        if (i <= 1) return false;
+        
+        int j = a.size() - 1;
+        while (a.get(j) <= a.get(i - 1)) j--;
+        
+        Collections.swap(a, i - 1, j);
+        
+        j = a.size() - 1;
+        while (i < j) Collections.swap(a, i++, j--);
+        
+        return true;
+    }
+    
+    public static void main(String[] args) {
+        int[][] dist = {
+            {0, 10, 15, 20},
+            {10, 0, 35, 25},
+            {15, 35, 0, 30},
+            {20, 25, 30, 0}
+        };
+        
+        CompactTSP tsp = new CompactTSP(dist);
+        
+        System.out.println("Brute force: " + tsp.bruteForce());
+        System.out.println("Dynamic: " + tsp.dynamic());
+    }
+}
