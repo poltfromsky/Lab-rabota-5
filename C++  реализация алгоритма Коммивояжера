@@ -1,0 +1,117 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <climits>
+#include <cmath>
+
+using namespace std;
+
+class TSP {
+private:
+    vector<vector<int>> graph; // Матрица расстояний между городами
+    int numCities;            // Количество городов
+    
+public:
+    TSP(vector<vector<int>> distances) {
+        graph = distances;
+        numCities = distances.size();
+    }
+    
+    // Метод полного перебора (brute force)
+    int solveBruteForce() {
+        vector<int> cities;
+        // Создаем начальную перестановку: 0, 1, 2, ..., n-1
+        for (int i = 0; i < numCities; i++) {
+            cities.push_back(i);
+        }
+        
+        int minDistance = INT_MAX;
+        
+        // Перебираем все возможные перестановки городов
+        do {
+            int currentDistance = 0;
+            
+            // Вычисляем расстояние для текущей перестановки
+            for (int i = 0; i < numCities; i++) {
+                int from = cities[i];
+                int to = cities[(i + 1) % numCities]; // Замыкаем цикл
+                currentDistance += graph[from][to];
+            }
+            
+            // Обновляем минимальное расстояние
+            if (currentDistance < minDistance) {
+                minDistance = currentDistance;
+            }
+            
+        } while (next_permutation(cities.begin() + 1, cities.end()));
+        // Начинаем с 1 элемента, так как начальный город фиксирован
+        
+        return minDistance;
+    }
+    
+    // Метод динамического программирования (более эффективный)
+    int solveDP() {
+        // dp[mask][i] - минимальная стоимость посещения городов из mask,
+        // заканчивая в городе i
+        vector<vector<int>> dp(1 << numCities, vector<int>(numCities, INT_MAX));
+        
+        // Базовый случай: из начального города в начальный город
+        dp[1][0] = 0;
+        
+        // Перебираем все возможные маски (подмножества городов)
+        for (int mask = 1; mask < (1 << numCities); mask++) {
+            for (int i = 0; i < numCities; i++) {
+                // Если город i не посещен в этой маске, пропускаем
+                if (!(mask & (1 << i))) continue;
+                
+                // Если текущее состояние недостижимо, пропускаем
+                if (dp[mask][i] == INT_MAX) continue;
+                
+                // Пытаемся перейти в следующий город j
+                for (int j = 0; j < numCities; j++) {
+                    // Если город j уже посещен, пропускаем
+                    if (mask & (1 << j)) continue;
+                    
+                    int newMask = mask | (1 << j);
+                    int newDistance = dp[mask][i] + graph[i][j];
+                    
+                    if (newDistance < dp[newMask][j]) {
+                        dp[newMask][j] = newDistance;
+                    }
+                }
+            }
+        }
+        
+        // Находим минимальный цикл, возвращающийся в начальный город
+        int finalMask = (1 << numCities) - 1;
+        int minDistance = INT_MAX;
+        
+        for (int i = 1; i < numCities; i++) {
+            if (dp[finalMask][i] != INT_MAX) {
+                minDistance = min(minDistance, dp[finalMask][i] + graph[i][0]);
+            }
+        }
+        
+        return minDistance;
+    }
+};
+
+int main() {
+    // Пример матрицы расстояний между 4 городами
+    vector<vector<int>> distances = {
+        {0, 10, 15, 20},
+        {10, 0, 35, 25},
+        {15, 35, 0, 30},
+        {20, 25, 30, 0}
+    };
+    
+    TSP tsp(distances);
+    
+    cout << "Минимальное расстояние (полный перебор): " 
+         << tsp.solveBruteForce() << endl;
+    
+    cout << "Минимальное расстояние (динамическое программирование): " 
+         << tsp.solveDP() << endl;
+    
+    return 0;
+}
